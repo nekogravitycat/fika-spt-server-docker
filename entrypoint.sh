@@ -9,7 +9,7 @@ gid=${GID:-1000}
 backup_dir_name=${BACKUP_DIR:-backups}
 backup_dir=$mounted_dir/$backup_dir_name
 
-spt_version=${SPT_VERSION:-4.1.3-40743-ddce41c}
+spt_version=${SPT_VERSION:-5.0.0-48982-6f2bddd}
 spt_version=$(echo $spt_version | cut -d '-' -f 1)
 spt_backup_dir=$backup_dir/spt/$(date +%Y%m%dT%H%M)
 # if force spt version, ignore all version checks and disable user folder backup
@@ -23,7 +23,7 @@ spt_data_dir=$spt_dir/SPT_Data
 enable_spt_listen_on_all_networks=${LISTEN_ALL_NETWORKS:-false}
 
 
-fika_version=${FIKA_VERSION:-2.4.0}
+fika_version=${FIKA_VERSION:-3.0.0}
 fika_mode=${FIKA_MODE:-disabled}
 fika_backup_dir=$backup_dir/fika/$(date +%Y%m%dT%H%M)
 fika_config_path=assets/configs/fika.jsonc
@@ -287,7 +287,7 @@ install_spt() {
             # mirror so older FORCE_SPT_VERSION values keep resolving.
             forced_spt_version_num=$(echo "${force_spt_version}" | cut -d'-' -f1)
             echo "Downloading SPT ${force_spt_version}"
-            if ! { curl -fsSL "https://mirror.sp-tushonka.com/releases/SPT-${force_spt_version}.7z" -o ${forced_spt_version_archive} ||
+            if ! { curl -fsSL "https://mirror.sp-tushonka.com/builds/SPT-${force_spt_version}.7z" -o ${forced_spt_version_archive} ||
                 curl -fsSL "https://github.com/SP-Tushonka/build/releases/download/${forced_spt_version_num}/SPT-${force_spt_version}.7z" -o ${forced_spt_version_archive} ||
                 curl -fsSL "https://spt-releases.modd.in/SPT-${force_spt_version}.7z" -o ${forced_spt_version_archive}; }; then
                 # Drop the empty file curl leaves behind, or the next start would
@@ -327,6 +327,26 @@ backup_spt_user_dirs() {
     cp -r $spt_dir/user $spt_backup_dir/
 }
 
+# Major SPT releases must not be installed over an older one, and mods built for the
+# previous major do not load. Move the old install and its mods into the backup dir,
+# leaving only user data (profiles etc.) and the mod download records in place.
+set_aside_previous_major() {
+    old_install_dir=$spt_backup_dir/old_install
+    old_mods_dir=$spt_backup_dir/old_mods
+    mkdir -p $old_install_dir $old_mods_dir
+    find $spt_dir -mindepth 1 -maxdepth 1 ! -name user ! -name mod_download -exec mv -t $old_install_dir {} +
+    if [[ -d $spt_dir/user/mods ]]; then
+        # Keep an installed Fika when we manage it: the version check on the next
+        # start updates it and carries fika.jsonc over.
+        keep_mod=
+        if [[ "$fika_mode" == "install" || "$fika_mode" == "auto-update" ]]; then
+            keep_mod=fika-server
+        fi
+        find $spt_dir/user/mods -mindepth 1 -maxdepth 1 ! -name "$keep_mod" -exec mv -t $old_mods_dir {} +
+    fi
+    echo "Major version change: old server files moved to $old_install_dir, old mods moved to $old_mods_dir"
+}
+
 try_update_spt() {
     if [[ "$auto_update_spt" != "true" ]]; then
         echo "SPT Version mismatch: existing server files are SPT $existing_spt_version while this image expects $spt_version"
@@ -338,13 +358,16 @@ try_update_spt() {
     echo "Updating SPT in-place, from $1 to $spt_version"
     # Backup SPT, install new version, then halt
     backup_spt_user_dirs
+    if [[ "${1%%.*}" != "${spt_version%%.*}" ]]; then
+        set_aside_previous_major
+    fi
     install_spt
     echo "SPT update completed. We moved from $1 to $spt_version"
     echo "  "
     echo "  ==============="
     echo "  === WARNING ==="
     echo ""
-    echo "  The user/ folder has been backed up to $spt_backup_dir, but otherwise has been LEFT UNTOUCHED in the server dir."
+    echo "  The user/ folder has been backed up to $spt_backup_dir. Profiles have been LEFT UNTOUCHED in the server dir."
     echo "  Please verify your existing mods and profile work with this new SPT version! You may want to delete the mods directory and start from scratch"
     echo "  Restart this container to bring the server back up"
     echo ""

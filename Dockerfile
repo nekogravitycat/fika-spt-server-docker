@@ -12,17 +12,18 @@ RUN apt update && apt install -y --no-install-recommends \
     jq \
     dos2unix
 
-ARG SPT_VERSION=4.1.3-40743-ddce41c
-ARG FIKA_VERSION=2.4.0
+ARG SPT_VERSION=5.0.0-48982-6f2bddd
+ARG FIKA_VERSION=3.0.0
 ENV SPT_VERSION=$SPT_VERSION
 ENV FIKA_VERSION=$FIKA_VERSION
 
 WORKDIR /opt/build
 # SPT moved from the sp-tarkov org to SP-Tushonka. The new mirror only carries
-# 4.1.3+, so fall back to the GitHub release asset and then the frozen legacy
+# 4.1.3+ (under builds/, as linked in the release notes), so fall back to the
+# GitHub release asset, which 5.0.0 does not have, and then the frozen legacy
 # mirror, which is the only source for <= 4.1.2.
 RUN SPT_VERSION_NUM=$(echo "${SPT_VERSION}" | cut -d'-' -f1); \
-    curl -fSL "https://mirror.sp-tushonka.com/releases/SPT-${SPT_VERSION}.7z" -o spt.7z || \
+    curl -fSL "https://mirror.sp-tushonka.com/builds/SPT-${SPT_VERSION}.7z" -o spt.7z || \
     curl -fSL "https://github.com/SP-Tushonka/build/releases/download/${SPT_VERSION_NUM}/SPT-${SPT_VERSION}.7z" -o spt.7z || \
     curl -fSL "https://spt-releases.modd.in/SPT-${SPT_VERSION}.7z" -o spt.7z
 RUN 7z x spt.7z

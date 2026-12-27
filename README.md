@@ -14,9 +14,12 @@ That's it! The image has everything else you need to run an SPT Server, with Fik
 >
 > If you wish to use the LTS version of SPT (3.11.4), make sure you specify the image tag `fika-spt-server-docker:3.11.4` explicitly instead of using `latest`)
 
+> [!NOTE]
+> This image only supports AMD64 (x86_64) hosts.
+
 > [!WARNING]
-> For users attempting to run version 4.0.0 of this docker image on ARM64 platform (i.e. Raspberry Pi), please note that this image will fail to run currently.
-> Please see [this issue](https://github.com/zhliau/fika-spt-server-docker/issues/33) for more information
+> SPT 5.0 requires EFT `1.3.5.1.48982`, and every player needs Fika `3.0.0` (Fika Headless `2.0.0` for headless clients).
+> Mods made for SPT 4.1 and below do not work. See [Upgrading to a new major version](#upgrading-to-a-new-major-version-eg-41-to-50) before switching the image tag.
 
 - [🪄 Features](#-features)
 - [🥡 Releases](#-releases)
@@ -27,6 +30,7 @@ That's it! The image has everything else you need to run an SPT Server, with Fik
   * [Updating SPT/Fika versions](#updating-sptfika-versions)
     + [When Fika server mod is updated for the same SPT version](#when-fika-server-mod-is-updated-for-the-same-spt-version)
     + [When SPT updates](#when-spt-updates)
+    + [Upgrading to a new major version](#upgrading-to-a-new-major-version-eg-41-to-50)
     + [(NEW FOR SPT 4.0) Forcing SPT Version](#new-for-spt-40-forcing-spt-versions)
   * [Automatically download & install additional mods](#automatically-download--install-additional-mods)
     * [What it does](#what-it-does)
@@ -46,7 +50,6 @@ That's it! The image has everything else you need to run an SPT Server, with Fik
 
 # 🪄 Features
 - 📦 Prepackaged images versioned by SPT version e.g. `fika-spt-server-docker:4.0.13` for SPT `4.0.13`. Images are hosted in ghcr and come prebuilt with a working SPT server binary, and the latest compatible Fika servermod is downloaded and installed on container startup if enabled.
-- 🏗️ Multi-architecture support: Native builds for both AMD64 and ARM64 (Raspberry Pi, Apple Silicon, etc.)
 - ♻️ Reuse an existing installation of SPT! Just mount your existing SPT server folder
 - 💾 Automatic profile backups by default! Profiles are copied to a backup folder every day at 00:00 UTC
 - 🔒 Configurable running user and ownership of server files. Control file ownership from the host, or let the container set ownership and permissions to ease permissions issues.
@@ -174,6 +177,16 @@ The image will validate that your SPT version in the serverfiles matches the ima
 > The user directory in your existing SPT server files is left untouched! Please make sure that you validate that the SPT version you are running works with your installed mods and profiles!
 > You may want to start by removing all mods and validating them one by one
 
+### Upgrading to a new major version (e.g. 4.1 to 5.0)
+SPT does not support installing a new major version over an old one. With `AUTO_UPDATE_SPT=true`, when the major version changes the container will additionally
+- Move the old server files to `backups/spt/<timestamp>/old_install`
+- Move all server mods to `backups/spt/<timestamp>/old_mods`. The Fika server mod stays when `FIKA_MODE` is `install` or `auto-update`; use `auto-update` so it is updated on the next start with your `fika.jsonc` kept
+
+The container stops after the update, so start it again if you have no restart policy. SPT 4.1 profiles work in 5.0, but the story stays locked until the profile is wiped or prestiged.
+
+> [!NOTE]
+> `FORCE_SPT_VERSION` does not do this. Use an empty server directory when forcing a different major version.
+
 ### (NEW for SPT 4.0+) Forcing SPT Versions
 You can also force the install of a specific SPT version by supplying the `FORCE_SPT_VERSION` environment variable on container run. You must set this to a valid SPT release version, formatted as `<VERSION_NUMBER>-<EFT_BUILD_NUMBER>-<SPT_GIT_SHA>`. You can find an example of this in the SPT release archive name.
 
@@ -195,7 +208,7 @@ Instead of manually downloading and installing the other mods you want, you can 
 
 ### What it does
 When the container starts, before it runs the SPT server executable, this will download the provided URLs, extract all the supported file types, and then do the following:
-- Move the `BepInEx/plugins` and `user/mods` to their appropriate locations (effecitvely "installing" them, just like you'd do drag & drop in a local SPT install)
+- Move the `BepInEx/plugins` and `user/mods` (packaged under `SPT/` or `SPT_Runtime/`) to their appropriate locations (effecitvely "installing" them, just like you'd do drag & drop in a local SPT install)
 - Move any bare .dll files to BepInEx/plugins
 - Move any .txt, .md. and .exe files to the root of the mounted directory.
   - Some mods are or come with .exe, like ModSync or SVM (ServerValueModifier)
