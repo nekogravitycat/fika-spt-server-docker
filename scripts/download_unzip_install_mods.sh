@@ -220,8 +220,11 @@ move_extracted_files() {
     rm -rf $tmp_extracted_dir/BepInEx 2> /dev/null
 
     # Copy the user/mods directory to where it needs to go and the cleanup
-    cp -rf $tmp_extracted_dir/SPT/* $mounted_dir 2> /dev/null
-    rm -rf $tmp_extracted_dir/SPT 2> /dev/null
+    # Mods nest it under SPT/ (4.0) or SPT_Runtime/ (4.1+)
+    for server_dir in SPT SPT_Runtime; do
+        cp -rf $tmp_extracted_dir/$server_dir/* $mounted_dir 2> /dev/null
+        rm -rf $tmp_extracted_dir/$server_dir 2> /dev/null
+    done
 
     # Move any txt or md files (usually with licenses and readme's) and executables (like ModSync and SVM) to the parent directory
     cp $tmp_extracted_dir/*.txt $mounted_dir 2> /dev/null
