@@ -84,7 +84,7 @@ jobs:
         run: |
           NEW_FIKA="${{ steps.versions.outputs.latest_fika }}"
 
-          sed -i "s/^ARG FIKA_VERSION=.*/ARG FIKA_VERSION=${NEW_FIKA}/" Dockerfile Dockerfile.multiarch
+          sed -i "s/^ARG FIKA_VERSION=.*/ARG FIKA_VERSION=${NEW_FIKA}/" Dockerfile
           sed -i "s/^fika_version=\${FIKA_VERSION:-.*\}/fika_version=\${FIKA_VERSION:-${NEW_FIKA}\}/" entrypoint.sh
 
       - name: Create PR for Fika update

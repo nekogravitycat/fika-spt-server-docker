@@ -65,7 +65,6 @@ echo
 if [ "$DRY_RUN" = true ]; then
     echo "DRY RUN: Would update:"
     echo "  - Dockerfile"
-    echo "  - Dockerfile.multiarch"
     echo "  - entrypoint.sh"
     exit 0
 fi
@@ -73,8 +72,8 @@ fi
 # Update files
 echo "Updating files..."
 
-sed -i "s/^ARG SPT_VERSION=.*/ARG SPT_VERSION=${SPT_VERSION}/" "$SCRIPT_DIR/Dockerfile" "$SCRIPT_DIR/Dockerfile.multiarch"
-sed -i "s/^ARG FIKA_VERSION=.*/ARG FIKA_VERSION=${FIKA_VERSION}/" "$SCRIPT_DIR/Dockerfile" "$SCRIPT_DIR/Dockerfile.multiarch"
+sed -i "s/^ARG SPT_VERSION=.*/ARG SPT_VERSION=${SPT_VERSION}/" "$SCRIPT_DIR/Dockerfile"
+sed -i "s/^ARG FIKA_VERSION=.*/ARG FIKA_VERSION=${FIKA_VERSION}/" "$SCRIPT_DIR/Dockerfile"
 
 sed -i "s/^spt_version=\${SPT_VERSION:-.*\}/spt_version=\${SPT_VERSION:-${SPT_VERSION}\}/" "$SCRIPT_DIR/entrypoint.sh"
 sed -i "s/^fika_version=\${FIKA_VERSION:-.*\}/fika_version=\${FIKA_VERSION:-${FIKA_VERSION}\}/" "$SCRIPT_DIR/entrypoint.sh"

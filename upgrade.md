@@ -4,7 +4,7 @@
 
 官方 Release 目前停留在 [4.0.13](https://github.com/zhliau/fika-spt-server-docker/releases/tag/4.0.13)，
 升級到 SPT 4.1.1 / Fika 2.4.0 的 [PR #89](https://github.com/zhliau/fika-spt-server-docker/pull/89) 已經開好，
-但**只改了版本號**（`Dockerfile`、`Dockerfile.multiarch`、`entrypoint.sh` 各自的 `SPT_VERSION`/`FIKA_VERSION`
+但**只改了版本號**（`Dockerfile`、`entrypoint.sh` 各自的 `SPT_VERSION`/`FIKA_VERSION`
 預設值），實際建置測試後發現光改版本號是不夠的 —— SPT 4.1 系列在封裝格式上有幾個破壞性改動，PR #89
 目前完全沒有處理，直接用會建置成功但**容器開機必掛**。以下記錄了診斷出的全部問題與修法。
 
@@ -105,10 +105,6 @@ VERSION=4.1.1 SPT_VERSION=4.1.1-40743-e18bd1e FIKA_VERSION=2.4.0 ./build
 ```
 
 會建出本地 image `fika-spt-server-docker:4.1.1`（單一 amd64 架構，適合一般 x86/amd64 主機）。
-
-> 如果需要 ARM64（樹莓派、Apple Silicon），要改用 `Dockerfile.multiarch`，該檔案同樣有上述 4 項問題
-> （目前尚未同步修正，需要另外處理），並搭配 `docker buildx build --platform linux/amd64,linux/arm64
-> -f Dockerfile.multiarch ...`。
 
 ### 3. 確認建置成功
 
